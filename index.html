@@ -127,7 +127,7 @@ details p{margin:6px 0 0}
         <button class="chip" data-mode="16">16×</button>
       </div>
       <div class="row"><label data-i="scale">Scale</label>
-        <div class="field"><button class="step" id="fMinus">−</button><input type="number" id="factor" min="0.1" max="16" step="0.25"><button class="step" id="fPlus">+</button></div>
+        <div class="field"><button class="step" id="fMinus">−</button><input type="number" id="factor" min="0.001" step="0.25"><button class="step" id="fPlus">+</button></div>
       </div>
       <div class="row"><label data-i="unit">Unit</label>
         <div class="seg" id="unitSeg"><button data-unit="px" class="on">px</button><button data-unit="cm">cm</button></div>
@@ -136,7 +136,7 @@ details p{margin:6px 0 0}
       <div class="row"><label data-i="height">Height</label><div class="field"><input type="number" id="hIn" step="any"></div></div>
       <div class="row"><label>DPI</label><div class="field"><input type="number" id="dpi" value="300" min="30" max="1200" step="1"></div></div>
       <p class="info" id="sizeInfo"></p>
-      <div class="warn" id="warn"></div>
+      <p class="hint" id="note" style="margin:8px 0 0"></p>
     </section>
 
     <section class="card">
@@ -189,6 +189,9 @@ details p{margin:6px 0 0}
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+/* Routing only (not a limit): bigger outputs are streamed straight to a PNG instead of drawn on a canvas. */
+const ROUTE={px:64e6,side:16384};
+const isBig=(W,H)=>W*H>ROUTE.px||Math.max(W,H)>ROUTE.side;
 
 /* ---------------- i18n ---------------- */
 const I18N={
@@ -206,7 +209,7 @@ howT:"How does it work?",
 howB:"Upscaling creates new pixels between the originals by weighting nearby pixels with a filter (the method above). Sharpen then restores edge contrast with an unsharp mask: it adds back the difference between the image and a blurred copy of itself. This is classic resampling, not AI — the image becomes larger and crisper, but real detail that was never captured can't be invented.",
 priv:"Processed locally — your image never leaves this device.",
 loaded:"{w} × {h} px · {kb}",info:"{w} × {h} px · {mp} MP",infoCm:" · {cw} × {ch} cm @ {d} DPI",
-tooBig:"Your browser can't handle an image this large. Try a lower scale.",
+tooBig:"Your device ran out of memory for an image this large. Try a lower scale.",note:"Very large output: it will be streamed and saved as PNG, with a preview shown here.",stream:"Streaming PNG…",preview:"preview",hugeFmt:"Very large outputs are always saved as PNG.",
 resample:"Resampling…",sharp:"Sharpening…",done:"Done in {s}s",err:"Couldn't open that image.",cancelled:"Cancelled.",fail:"Processing failed: {m}",
 bigImg:"That image is too large to open here.",prep:"Preparing file…"},
 id:{title:"free$caler studio",sub:"Perbesar gambar langsung di browser",image:"Gambar",size:"Ukuran",enhance:"Peningkatan",
@@ -223,7 +226,7 @@ howT:"Bagaimana cara kerjanya?",
 howB:"Upscaling membuat piksel baru di antara piksel asli dengan menimbang piksel di sekitarnya memakai filter (metode di atas). Ketajaman lalu mengembalikan kontras tepi dengan unsharp mask: menambahkan selisih antara gambar dan salinannya yang diburamkan. Ini resampling klasik, bukan AI — gambar jadi lebih besar dan tajam, tetapi detail asli yang tidak pernah terekam tidak bisa dibuat-buat.",
 priv:"Diproses lokal — gambar Anda tidak pernah meninggalkan perangkat ini.",
 loaded:"{w} × {h} px · {kb}",info:"{w} × {h} px · {mp} MP",infoCm:" · {cw} × {ch} cm @ {d} DPI",
-tooBig:"Browser Anda tidak sanggup memproses gambar sebesar ini. Coba skala lebih kecil.",
+tooBig:"Memori perangkat tidak cukup untuk gambar sebesar ini. Coba skala lebih kecil.",note:"Output sangat besar: akan di-stream dan disimpan sebagai PNG, dengan pratinjau di sini.",stream:"Streaming PNG…",preview:"pratinjau",hugeFmt:"Output sangat besar selalu disimpan sebagai PNG.",
 resample:"Memproses ulang…",sharp:"Mempertajam…",done:"Selesai dalam {s} dtk",err:"Gambar tidak dapat dibuka.",cancelled:"Dibatalkan.",fail:"Gagal memproses: {m}",
 bigImg:"Gambar terlalu besar untuk dibuka di sini.",prep:"Menyiapkan file…"}
 };
@@ -241,14 +244,14 @@ function applyLang(){
   $$("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
   $$("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
   $("#tagL").textContent=t("original");$("#tagR").textContent=t("upscaled");
-  updateUI();
+  layoutStage();updateUI();
 }
 $("#langSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.lang;try{localStorage.setItem("ups-lang",lang)}catch(_){}applyLang()};
 
 /* ---------------- size logic ---------------- */
 const outDims=()=>[Math.max(1,Math.round(S.w*S.scale)),Math.max(1,Math.round(S.h*S.scale))];
 const fmtLen=px=>S.unit==="cm"?(px/S.dpi*2.54).toFixed(2):String(px);
-function setScale(s,mode){S.scale=clamp(s,.1,16);S.mode=mode;updateUI()}
+function setScale(s,mode){S.scale=Math.max(s,.001);S.mode=mode;updateUI()}
 function updateUI(){
   const has=S.hasImg;
   $$("#chips .chip").forEach(c=>c.classList.toggle("on",has&&S.mode===c.dataset.mode));
@@ -265,7 +268,8 @@ function updateUI(){
     let info=t("info",{w:W,h:H,mp:(W*H/1e6).toFixed(1)});
     if(S.unit==="cm")info+=t("infoCm",{cw:(W/S.dpi*2.54).toFixed(2),ch:(H/S.dpi*2.54).toFixed(2),d:S.dpi});
     $("#sizeInfo").textContent=info;
-  }else{$("#factor").value=S.scale;$("#wIn").value="";$("#hIn").value="";$("#sizeInfo").textContent=""}
+    $("#note").textContent=isBig(W,H)?t("note"):"";
+  }else{$("#factor").value=S.scale;$("#wIn").value="";$("#hIn").value="";$("#sizeInfo").textContent="";$("#note").textContent=""}
   $("#go").disabled=!has||S.busy;
   $("#dl").disabled=!S.res||S.busy;
   $("#go").style.display=S.busy?"none":"block";
@@ -403,11 +407,109 @@ function workerMain(){
       if((y&31)===0)P(.9+.1*y/H,"s");
     }
   }
+  function premul(s){for(let i=0;i<s.length;i+=4){const a=s[i+3]/255;s[i]*=a;s[i+1]*=a;s[i+2]*=a}}
+  const CT=new Uint32Array(256);
+  for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CT[n]=c>>>0}
+  function chunk(type,data){
+    const L=data.length,out=new Uint8Array(12+L),dv=new DataView(out.buffer);
+    dv.setUint32(0,L);for(let i=0;i<4;i++)out[4+i]=type.charCodeAt(i);out.set(data,8);
+    let c=0xFFFFFFFF;for(let i=4;i<8+L;i++)c=CT[(c^out[i])&255]^(c>>>8);
+    dv.setUint32(8+L,(c^0xFFFFFFFF)>>>0);return out;
+  }
+  /* Streaming path for outputs too big for a canvas: rows are resampled, sharpened and
+     PNG-encoded one at a time, so memory use stays small whatever the output size. */
+  async function huge(d){
+    const {buf,W,H,dW,dH,m,amount,radius,hasAlpha}=d;
+    if(typeof CompressionStream==="undefined")throw new Error("This browser can't stream PNG output (CompressionStream missing).");
+    let src=new Uint8ClampedArray(buf);if(hasAlpha)premul(src);
+    const hw=weights(W,dW,m),vw=weights(H,dH,m),hs=hw.stride,vs=vw.stride,rl=dW*4;
+    const hc=new Map(),acc=new Float32Array(rl);
+    function hrow(sy){
+      let r=hc.get(sy);if(r)return r;
+      r=new Uint8ClampedArray(rl);const so=sy*W*4;
+      for(let x=0;x<dW;x++){
+        let a0=0,a1=0,a2=0,a3=0;const wb=x*hs;
+        for(let n=0;n<hs;n++){const wt=hw.w[wb+n];if(wt===0)continue;const p=so+hw.idx[wb+n]*4;a0+=wt*src[p];a1+=wt*src[p+1];a2+=wt*src[p+2];a3+=wt*src[p+3]}
+        const q=x*4;r[q]=a0;r[q+1]=a1;r[q+2]=a2;r[q+3]=a3;
+      }
+      hc.set(sy,r);return r;
+    }
+    function raw(y){
+      acc.fill(0);const wb=y*vs;let mn=Infinity;
+      for(let n=0;n<vs;n++){
+        const wt=vw.w[wb+n];if(wt===0)continue;
+        const sy=vw.idx[wb+n];if(sy<mn)mn=sy;
+        const row=hrow(sy);for(let i=0;i<rl;i++)acc[i]+=wt*row[i];
+      }
+      for(const k of hc.keys()){if(k<mn)hc.delete(k);else break}
+      const out=new Uint8ClampedArray(rl);for(let i=0;i<rl;i++)out[i]=acc[i];
+      if(hasAlpha)for(let i=0;i<rl;i+=4){const al=out[i+3];if(al>0&&al<255){const f=255/al;out[i]*=f;out[i+1]*=f;out[i+2]*=f}}
+      return out;
+    }
+    const r=amount>0?Math.max(1,Math.ceil(radius*3)):0,size=2*r+1,g=new Float32Array(size);
+    if(r>0){let s=0;for(let k=-r;k<=r;k++){g[k+r]=Math.exp(-k*k/(2*radius*radius));s+=g[k+r]}for(let k=0;k<size;k++)g[k]/=s}
+    const raws=new Map(),blurs=new Map();let prod=-1;
+    function blurOf(row){
+      const o=new Float32Array(dW*3);
+      for(let x=0;x<dW;x++){
+        let R=0,G=0,B=0;
+        for(let k=-r;k<=r;k++){let xx=x+k;xx=xx<0?0:xx>=dW?dW-1:xx;const p=xx*4,wt=g[k+r];R+=wt*row[p];G+=wt*row[p+1];B+=wt*row[p+2]}
+        const q=x*3;o[q]=R;o[q+1]=G;o[q+2]=B;
+      }
+      return o;
+    }
+    function produce(upTo){while(prod<upTo&&prod<dH-1){prod++;const row=raw(prod);raws.set(prod,row);if(r>0)blurs.set(prod,blurOf(row))}}
+    const kP=Math.min(1,2048/Math.max(dW,dH)),pW=Math.max(1,Math.round(dW*kP)),pH=Math.max(1,Math.round(dH*kP));
+    const psum=new Float32Array(pW*pH*4),pcnt=new Float32Array(pW*pH);
+    const bpp=hasAlpha?4:3,parts=[],cs=new CompressionStream("deflate"),wr=cs.writable.getWriter(),rd=cs.readable.getReader();
+    parts.push(new Uint8Array([137,80,78,71,13,10,26,10]));
+    const ih=new Uint8Array(13),idv=new DataView(ih.buffer);idv.setUint32(0,dW);idv.setUint32(4,dH);ih[8]=8;ih[9]=hasAlpha?6:2;
+    parts.push(chunk("IHDR",ih));
+    const pump=(async()=>{for(;;){const x=await rd.read();if(x.done)break;parts.push(chunk("IDAT",x.value))}})();
+    const lineLen=1+dW*bpp,perBatch=Math.max(1,Math.floor(4e6/lineLen));
+    let batch=new Uint8Array(lineLen*perBatch),bn=0;
+    async function flush(){
+      if(bn===0)return;
+      const out=bn===perBatch?batch:batch.slice(0,bn*lineLen);
+      await wr.write(out);batch=new Uint8Array(lineLen*perBatch);bn=0;
+    }
+    for(let y=0;y<dH;y++){
+      produce(Math.min(dH-1,y+r));
+      const row=raws.get(y);
+      if(r>0){
+        const bs=new Array(size);
+        for(let k=-r;k<=r;k++){const id=y+k<0?0:y+k>=dH?dH-1:y+k;bs[k+r]=blurs.get(id)}
+        for(let x=0;x<dW;x++){
+          const p=x*4;
+          for(let c=0;c<3;c++){let bl=0;for(let k=0;k<size;k++)bl+=g[k]*bs[k][x*3+c];const o=row[p+c];row[p+c]=o+amount*(o-bl)}
+        }
+        blurs.delete(y-r);
+      }
+      raws.delete(y);
+      const off=bn*lineLen;batch[off]=0;
+      if(hasAlpha)batch.set(row,off+1);
+      else{let q=off+1;for(let i=0;i<rl;i+=4){batch[q++]=row[i];batch[q++]=row[i+1];batch[q++]=row[i+2]}}
+      bn++;if(bn===perBatch)await flush();
+      const pb=Math.min(pH-1,Math.floor(y*pH/dH))*pW;
+      for(let x=0;x<dW;x++){
+        const pi=pb+Math.min(pW-1,Math.floor(x*pW/dW)),p=x*4,q=pi*4;
+        psum[q]+=row[p];psum[q+1]+=row[p+1];psum[q+2]+=row[p+2];psum[q+3]+=row[p+3];pcnt[pi]++;
+      }
+      if((y&15)===0)P(y/dH,"h");
+    }
+    await flush();await wr.close();await pump;
+    parts.push(chunk("IEND",new Uint8Array(0)));
+    const prev=new Uint8ClampedArray(pW*pH*4);
+    for(let i=0;i<pW*pH;i++){const c=pcnt[i]||1;for(let k=0;k<4;k++)prev[i*4+k]=psum[i*4+k]/c}
+    postMessage({t:"done",huge:true,blob:new Blob(parts,{type:"image/png"}),prev:prev.buffer,pW,pH,dW,dH},[prev.buffer]);
+  }
   onmessage=e=>{
+    const d=e.data;
+    if(d.huge){huge(d).catch(err=>postMessage({t:"err",m:String(err&&err.message||err)}));return}
     try{
-      const {buf,W,H,dW,dH,m,amount,radius,thr,hasAlpha}=e.data;
+      const {buf,W,H,dW,dH,m,amount,radius,thr,hasAlpha}=d;
       let src=new Uint8ClampedArray(buf);
-      if(hasAlpha)for(let i=0;i<src.length;i+=4){const a=src[i+3]/255;src[i]*=a;src[i+1]*=a;src[i+2]*=a}
+      if(hasAlpha)premul(src);
       let a=hpass(src,W,H,dW,m);src=null;
       let b=vpass(a,dW,H,dH,m);a=null;
       if(hasAlpha)for(let i=0;i<b.length;i+=4){const al=b[i+3];if(al>0&&al<255){const f=255/al;b[i]*=f;b[i+1]*=f;b[i+2]*=f}}
@@ -420,43 +522,60 @@ function workerMain(){
 /* ---------------- run ---------------- */
 function setProgress(p,l){
   $("#bar").style.display="block";$("#bar i").style.width=(p*100).toFixed(1)+"%";
-  $("#status").textContent=l==="s"?t("sharp"):t("resample");
+  $("#status").textContent=l==="s"?t("sharp"):l==="h"?t("stream")+" "+Math.round(p*100)+"%":t("resample");
 }
 function endBusy(){S.busy=false;if(S.worker){S.worker.terminate();S.worker=null}
   setTimeout(()=>{if(!S.busy)$("#bar").style.display="none"},500);updateUI()}
-$("#go").onclick=()=>{
-  if(!S.hasImg||S.busy)return;
-  const [dW,dH]=outDims();
-  const id=ctxO.getImageData(0,0,S.w,S.h),d=id.data;
+function startRun(forceHuge){
+  const [dW,dH]=outDims(),huge=forceHuge||isBig(dW,dH);
+  /* rough memory estimate for the streaming path; refuse instead of crashing the tab */
+  if(huge&&220*dW+56*dH+8*S.w*S.h>3e9){$("#status").textContent=t("tooBig");return}
+  let d;
+  try{d=ctxO.getImageData(0,0,S.w,S.h).data}catch(e){$("#status").textContent=t("fail",{m:e.message});return}
   let hasAlpha=false;for(let i=3;i<d.length;i+=4)if(d[i]<255){hasAlpha=true;break}
-  S.busy=true;updateUI();setProgress(0,"r");
+  S.busy=true;updateUI();setProgress(0,huge?"h":"r");
   const t0=performance.now();
   const url=URL.createObjectURL(new Blob(["("+workerMain.toString()+")()"],{type:"text/javascript"}));
   const wk=S.worker=new Worker(url);URL.revokeObjectURL(url);
+  const fail=msg=>{
+    endBusy();
+    if(!huge){startRun(true);return}   /* the canvas path failed: retry by streaming */
+    $("#status").textContent=/typed array|allocation|memory|invalid/i.test(msg)?t("tooBig"):t("fail",{m:msg});
+  };
   wk.onmessage=e=>{
     const m=e.data;
     if(m.t==="p")setProgress(m.p,m.l);
+    else if(m.t==="err")fail(m.m);
     else if(m.t==="done"){
       try{
-        cvR.width=m.dW;cvR.height=m.dH;
-        const rc=cvR.getContext("2d");if(!rc)throw new Error(t("tooBig"));
-        rc.putImageData(new ImageData(new Uint8ClampedArray(m.buf),m.dW,m.dH),0,0);
-      }catch(err){cvR.width=cvR.height=0;endBusy();$("#status").textContent=t("fail",{m:err.message});return}
-      S.res={w:m.dW,h:m.dH,hasAlpha};
+        const w=m.huge?m.pW:m.dW,h=m.huge?m.pH:m.dH;
+        cvR.width=w;cvR.height=h;
+        const rc=cvR.getContext("2d");if(!rc)throw new Error("canvas");
+        rc.putImageData(new ImageData(new Uint8ClampedArray(m.buf||m.prev),w,h),0,0);
+        S.res={w,h,hasAlpha,huge:!!m.huge,blob:m.blob||null,realW:m.dW,realH:m.dH};
+      }catch(err){cvR.width=cvR.height=0;S.res=null;fail(err.message);return}
       $("#bar i").style.width="100%";
       endBusy();layoutStage();fitView();
       $("#status").textContent=t("done",{s:((performance.now()-t0)/1000).toFixed(1)});
-    }else if(m.t==="err"){endBusy();$("#status").textContent=t("fail",{m:m.m})}
+    }
   };
-  wk.onerror=e=>{endBusy();$("#status").textContent=t("fail",{m:e.message||"worker"})};
-  wk.postMessage({buf:d.buffer,W:S.w,H:S.h,dW,dH,m:$("#method").value,
+  wk.onerror=e=>fail(e.message||"worker");
+  wk.postMessage({huge,buf:d.buffer,W:S.w,H:S.h,dW,dH,m:$("#method").value,
     amount:+$("#amount").value/100,radius:+$("#radius").value,thr:0,hasAlpha},[d.buffer]);
-};
+}
+$("#go").onclick=()=>{if(S.hasImg&&!S.busy)startRun(false)};
 $("#cancel").onclick=()=>{endBusy();$("#status").textContent=t("cancelled")};
 
 /* ---------------- download ---------------- */
 $("#dl").onclick=()=>{
   if(!S.res)return;
+  if(S.res.huge){
+    const a=document.createElement("a");a.href=URL.createObjectURL(S.res.blob);
+    a.download=S.name+"_"+S.res.realW+"x"+S.res.realH+".png";a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+    $("#status").textContent=$("#fmt").value!=="png"?t("hugeFmt"):(S.res.blob.size>1048576?(S.res.blob.size/1048576).toFixed(1)+" MB":Math.round(S.res.blob.size/1024)+" KB");
+    return;
+  }
   const f=$("#fmt").value,mime="image/"+f,q=+$("#quality").value/100,ext=f==="jpeg"?"jpg":f;
   $("#status").textContent=t("prep");
   let src=cvR;
@@ -480,7 +599,7 @@ function layoutStage(){
   cvR.style.display=S.res?"block":"none";
   $("#tagL").style.display=$("#tagR").style.display=S.res?"block":"none";
   divider.style.display=S.res?"block":"none";
-  $("#viewInfo").textContent=S.hasImg?(S.res?DW+" × "+DH+" px":S.w+" × "+S.h+" px"):"";
+  $("#viewInfo").textContent=S.hasImg?(S.res?(S.res.huge?S.res.realW+" × "+S.res.realH+" px · "+t("preview"):DW+" × "+DH+" px"):S.w+" × "+S.h+" px"):"";
 }
 function applyView(){
   const v=S.view;

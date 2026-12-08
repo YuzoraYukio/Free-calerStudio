@@ -5,12 +5,12 @@ A free image upscaler that runs entirely in your browser. Enlarge images 2×, 3�
 ## Features
 
 - Drag and drop, click to browse, or paste an image (PNG, JPG, WebP, including transparency)
-- Scale presets: 2×, 3×, 4×, 8×, 16×, or a custom scale
+- Scale presets: 2×, 3×, 4×, 8×, 16×, or any custom scale
 - Set an exact output width and height in px or cm (with DPI)
 - Four resampling methods: Lanczos 3 (sharpest), Bicubic, Bilinear, Nearest (pixel art)
 - Adjustable sharpening (strength and radius)
 - Before/after comparison slider with zoom and pan
-- Export as PNG, JPG or WebP
+- Export as PNG, JPG or WebP (huge outputs stream out as PNG)
 - English and Indonesian interface (ID / EN)
 
 ## How it works
@@ -19,9 +19,14 @@ Upscaling creates new pixels between the original ones by weighting nearby pixel
 
 This is classic resampling, not AI. The image becomes larger and crisper, but detail that was never captured in the original can't be invented.
 
-## Limits
+## Size limits
 
-There is no limit built into the app. The real limit is your device: very large outputs (for example a big photo at 16×) need a lot of memory and may be slow, or fail if your browser runs out of memory or exceeds its maximum canvas size. If that happens, lower the scale.
+The app puts no cap on the scale or the output size. Type any scale or any width and height.
+
+- Outputs up to 64 MP (and 16384 px per side) are drawn on a canvas and can be exported as PNG, JPG or WebP.
+- Anything bigger is streamed row by row straight into a PNG file, so memory use stays small. You get a downsized preview in the viewer and the full-size file as a PNG download.
+
+The real limits are your device and your patience: very large outputs take a long time (a 40,000 × 40,000 px result is 1.6 billion pixels), and the source image still has to fit in memory. If an output is too big for your device, the app tells you instead of crashing. PNG itself supports up to about 2 billion pixels per side.
 
 ## Privacy
 
