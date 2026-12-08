@@ -21,8 +21,7 @@ This is classic resampling, not AI. The image becomes larger and crisper, but de
 
 ## Limits
 
-- Output is limited to 64 megapixels and 16384 px per side. Large images at high scales (for example 16×) will show a warning; lower the scale to continue.
-- Very large outputs need a lot of memory, so they may be slow or fail on phones.
+There is no limit built into the app. The real limit is your device: very large outputs (for example a big photo at 16×) need a lot of memory and may be slow, or fail if your browser runs out of memory or exceeds its maximum canvas size. If that happens, lower the scale.
 
 ## Privacy
 

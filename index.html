@@ -189,12 +189,11 @@ details p{margin:6px 0 0}
 "use strict";
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
 const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
-const MAXPX=64e6, MAXSIDE=16384;
 
 /* ---------------- i18n ---------------- */
 const I18N={
 en:{title:"free$caler studio",sub:"Enlarge images in your browser",image:"Image",size:"Size",enhance:"Enhance",
-drop:"Drop an image, click to browse, or paste",dropHint:"PNG · JPG · WebP — output up to 64 MP",
+drop:"Drop an image, click to browse, or paste",dropHint:"PNG · JPG · WebP",
 scale:"Scale",unit:"Unit",width:"Width",height:"Height",method:"Method",sharpen:"Sharpen",radius:"Radius",format:"Format",quality:"Quality",
 upscale:"Upscale",cancel:"Cancel",download:"Download",fit:"Fit",empty:"Drop an image here to begin",
 original:"Original",upscaled:"Upscaled",
@@ -207,11 +206,11 @@ howT:"How does it work?",
 howB:"Upscaling creates new pixels between the originals by weighting nearby pixels with a filter (the method above). Sharpen then restores edge contrast with an unsharp mask: it adds back the difference between the image and a blurred copy of itself. This is classic resampling, not AI — the image becomes larger and crisper, but real detail that was never captured can't be invented.",
 priv:"Processed locally — your image never leaves this device.",
 loaded:"{w} × {h} px · {kb}",info:"{w} × {h} px · {mp} MP",infoCm:" · {cw} × {ch} cm @ {d} DPI",
-tooBig:"Output too large (max 64 MP / 16384 px per side). Lower the scale.",
+tooBig:"Your browser can't handle an image this large. Try a lower scale.",
 resample:"Resampling…",sharp:"Sharpening…",done:"Done in {s}s",err:"Couldn't open that image.",cancelled:"Cancelled.",fail:"Processing failed: {m}",
 bigImg:"That image is too large to open here.",prep:"Preparing file…"},
 id:{title:"free$caler studio",sub:"Perbesar gambar langsung di browser",image:"Gambar",size:"Ukuran",enhance:"Peningkatan",
-drop:"Jatuhkan gambar, klik untuk memilih, atau tempel",dropHint:"PNG · JPG · WebP — hasil hingga 64 MP",
+drop:"Jatuhkan gambar, klik untuk memilih, atau tempel",dropHint:"PNG · JPG · WebP",
 scale:"Skala",unit:"Satuan",width:"Lebar",height:"Tinggi",method:"Metode",sharpen:"Ketajaman",radius:"Radius",format:"Format",quality:"Kualitas",
 upscale:"Perbesar",cancel:"Batal",download:"Unduh",fit:"Pas",empty:"Jatuhkan gambar di sini untuk mulai",
 original:"Asli",upscaled:"Hasil",
@@ -224,7 +223,7 @@ howT:"Bagaimana cara kerjanya?",
 howB:"Upscaling membuat piksel baru di antara piksel asli dengan menimbang piksel di sekitarnya memakai filter (metode di atas). Ketajaman lalu mengembalikan kontras tepi dengan unsharp mask: menambahkan selisih antara gambar dan salinannya yang diburamkan. Ini resampling klasik, bukan AI — gambar jadi lebih besar dan tajam, tetapi detail asli yang tidak pernah terekam tidak bisa dibuat-buat.",
 priv:"Diproses lokal — gambar Anda tidak pernah meninggalkan perangkat ini.",
 loaded:"{w} × {h} px · {kb}",info:"{w} × {h} px · {mp} MP",infoCm:" · {cw} × {ch} cm @ {d} DPI",
-tooBig:"Hasil terlalu besar (maks 64 MP / 16384 px per sisi). Kurangi skala.",
+tooBig:"Browser Anda tidak sanggup memproses gambar sebesar ini. Coba skala lebih kecil.",
 resample:"Memproses ulang…",sharp:"Mempertajam…",done:"Selesai dalam {s} dtk",err:"Gambar tidak dapat dibuka.",cancelled:"Dibatalkan.",fail:"Gagal memproses: {m}",
 bigImg:"Gambar terlalu besar untuk dibuka di sini.",prep:"Menyiapkan file…"}
 };
@@ -259,7 +258,6 @@ function updateUI(){
   $("#radiusV").textContent=(+$("#radius").value).toFixed(1);
   $("#qualityV").textContent=$("#quality").value;
   $("#qRow").style.display=$("#fmt").value==="png"?"none":"flex";
-  let tooBig=false;
   if(has){
     const [W,H]=outDims();
     $("#factor").value=+S.scale.toFixed(3);
@@ -267,10 +265,8 @@ function updateUI(){
     let info=t("info",{w:W,h:H,mp:(W*H/1e6).toFixed(1)});
     if(S.unit==="cm")info+=t("infoCm",{cw:(W/S.dpi*2.54).toFixed(2),ch:(H/S.dpi*2.54).toFixed(2),d:S.dpi});
     $("#sizeInfo").textContent=info;
-    tooBig=W*H>MAXPX||Math.max(W,H)>MAXSIDE;
   }else{$("#factor").value=S.scale;$("#wIn").value="";$("#hIn").value="";$("#sizeInfo").textContent=""}
-  $("#warn").textContent=tooBig?t("tooBig"):"";
-  $("#go").disabled=!has||tooBig||S.busy;
+  $("#go").disabled=!has||S.busy;
   $("#dl").disabled=!S.res||S.busy;
   $("#go").style.display=S.busy?"none":"block";
   $("#cancel").style.display=S.busy?"block":"none";
@@ -299,7 +295,6 @@ async function loadFile(f){
     }catch(e){$("#status").textContent=t("err");return}
   }
   const w=src.width||src.naturalWidth,h=src.height||src.naturalHeight;
-  if(w*h>100e6){$("#status").textContent=t("bigImg");return}
   cvO.width=w;cvO.height=h;ctxO.clearRect(0,0,w,h);ctxO.drawImage(src,0,0);
   if(src.close)src.close();
   S.w=w;S.h=h;S.hasImg=true;S.res=null;cvR.width=cvR.height=0;
@@ -431,7 +426,7 @@ function endBusy(){S.busy=false;if(S.worker){S.worker.terminate();S.worker=null}
   setTimeout(()=>{if(!S.busy)$("#bar").style.display="none"},500);updateUI()}
 $("#go").onclick=()=>{
   if(!S.hasImg||S.busy)return;
-  const [dW,dH]=outDims();if(dW*dH>MAXPX||Math.max(dW,dH)>MAXSIDE)return;
+  const [dW,dH]=outDims();
   const id=ctxO.getImageData(0,0,S.w,S.h),d=id.data;
   let hasAlpha=false;for(let i=3;i<d.length;i+=4)if(d[i]<255){hasAlpha=true;break}
   S.busy=true;updateUI();setProgress(0,"r");
@@ -442,8 +437,11 @@ $("#go").onclick=()=>{
     const m=e.data;
     if(m.t==="p")setProgress(m.p,m.l);
     else if(m.t==="done"){
-      cvR.width=m.dW;cvR.height=m.dH;
-      cvR.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(m.buf),m.dW,m.dH),0,0);
+      try{
+        cvR.width=m.dW;cvR.height=m.dH;
+        const rc=cvR.getContext("2d");if(!rc)throw new Error(t("tooBig"));
+        rc.putImageData(new ImageData(new Uint8ClampedArray(m.buf),m.dW,m.dH),0,0);
+      }catch(err){cvR.width=cvR.height=0;endBusy();$("#status").textContent=t("fail",{m:err.message});return}
       S.res={w:m.dW,h:m.dH,hasAlpha};
       $("#bar i").style.width="100%";
       endBusy();layoutStage();fitView();
