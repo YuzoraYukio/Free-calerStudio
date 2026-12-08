@@ -1,0 +1,541 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0d0e11">
+<title>free$caler studio</title>
+<style>
+:root{
+  /* ---- theme: edit these to match your other tools ---- */
+  --bg:#0d0e11; --panel:#15171c; --panel2:#1c1f26; --line:#272b34;
+  --text:#e8e9ec; --muted:#8a90a0; --accent:#ff8a1f; --accent-ink:#1a0e00;
+  --danger:#ff5c5c; --radius:10px;
+  --mono:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 var(--sans)}
+body{display:flex;flex-direction:column;min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select{font:inherit;color:inherit}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;border-bottom:1px solid var(--line);background:var(--panel)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:650;letter-spacing:.2px}
+.mark{width:22px;height:22px;position:relative}
+.mark i{position:absolute;border-radius:3px;background:var(--accent)}
+.mark i:nth-child(1){left:0;bottom:0;width:9px;height:9px;opacity:.55}
+.mark i:nth-child(2){left:0;top:0;width:22px;height:22px;background:none;border:2px solid var(--accent)}
+.sub{color:var(--muted);font-weight:400;font-size:12px;margin-left:4px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--panel2)}
+.seg button{border:0;background:none;padding:5px 11px;cursor:pointer;color:var(--muted);font-size:12px;font-family:var(--mono)}
+.seg button.on{background:var(--accent);color:var(--accent-ink);font-weight:700}
+.app{flex:1;display:grid;grid-template-columns:372px 1fr;min-height:0}
+.side{overflow:auto;padding:14px;display:flex;flex-direction:column;gap:12px;border-right:1px solid var(--line);max-height:calc(100dvh - 53px)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.card h2{margin:0 0 12px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.8px}
+.num{font-family:var(--mono);color:var(--accent);font-size:12px;border:1px solid var(--accent);border-radius:5px;padding:1px 6px}
+.drop{border:1.5px dashed #3a404c;border-radius:var(--radius);padding:20px 12px;text-align:center;cursor:pointer;color:var(--muted);transition:.15s}
+.drop:hover,.drop.over{border-color:var(--accent);color:var(--text);background:rgba(255,138,31,.06)}
+.drop b{display:block;color:var(--text);font-weight:600;margin-bottom:2px}
+.drop small{font-size:11px}
+.meta{margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--muted);word-break:break-all}
+.meta span{color:var(--text)}
+.chips{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:12px}
+.chip{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:7px 0;cursor:pointer;font-family:var(--mono);font-size:13px}
+.chip:hover{border-color:#3d4452}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:700}
+.row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.row>label{width:64px;color:var(--muted);font-size:12px;flex:none}
+.field{flex:1;display:flex;align-items:center;gap:6px;min-width:0}
+input[type=number],select{width:100%;min-width:0;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:7px 9px;outline:none;font-family:var(--mono);font-size:13px}
+select{font-family:var(--sans)}
+input[type=number]:focus,select:focus{border-color:var(--accent)}
+.step{flex:none;width:30px;height:32px;border-radius:8px;border:1px solid var(--line);background:var(--panel2);cursor:pointer;font-size:16px;line-height:1}
+.step:hover{border-color:var(--accent)}
+.x{color:var(--muted)}
+.info{font-family:var(--mono);font-size:12px;color:var(--muted);margin:2px 0 0}
+.info span{color:var(--text)}
+.warn{color:var(--danger);font-size:12px;margin-top:6px;min-height:0}
+input[type=range]{flex:1;accent-color:var(--accent);min-width:0}
+.val{width:46px;text-align:right;font-family:var(--mono);font-size:12px;color:var(--muted);flex:none}
+.hint{font-size:12px;color:var(--muted);margin:-2px 0 10px}
+details{margin-top:4px;font-size:12px;color:var(--muted)}
+summary{cursor:pointer;color:var(--text)}
+details p{margin:6px 0 0}
+.go{width:100%;border:0;border-radius:var(--radius);padding:12px;background:var(--accent);color:var(--accent-ink);font-weight:700;font-size:15px;cursor:pointer}
+.go:disabled{opacity:.35;cursor:not-allowed}
+.go.ghost{background:var(--panel2);color:var(--text);border:1px solid var(--line);font-weight:600;margin-top:8px}
+.go.ghost:disabled{opacity:.35}
+.bar{height:4px;background:var(--panel2);border-radius:4px;overflow:hidden;margin-top:10px;display:none}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .15s}
+.status{font-size:12px;color:var(--muted);margin-top:8px;min-height:16px;font-family:var(--mono)}
+.priv{font-size:11px;color:var(--muted);text-align:center;margin:2px 0 6px}
+
+.stagewrap{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+.toolbar{display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel)}
+.toolbar .sp{flex:1}
+.tb{border:1px solid var(--line);background:var(--panel2);border-radius:8px;padding:5px 11px;cursor:pointer;font-size:12px;font-family:var(--mono)}
+.tb:hover{border-color:var(--accent)}
+.tb:disabled{opacity:.35;cursor:not-allowed}
+.zoomv{font-family:var(--mono);font-size:12px;min-width:48px;text-align:center}
+.vp{position:relative;flex:1;overflow:hidden;touch-action:none;cursor:grab;min-height:360px;
+  background:conic-gradient(#14161b 25%,#101216 0 50%,#14161b 0 75%,#101216 0) 0 0/20px 20px}
+.vp.drag{cursor:grabbing}
+.vp.over::after{content:"";position:absolute;inset:10px;border:2px dashed var(--accent);border-radius:12px;pointer-events:none}
+.stage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.stage canvas{position:absolute;left:0;top:0;display:block}
+.vp.px canvas{image-rendering:pixelated}
+.empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted);text-align:center;padding:20px;pointer-events:none}
+.divider{position:absolute;top:0;bottom:0;width:2px;background:var(--accent);cursor:ew-resize;display:none;z-index:3;margin-left:-1px}
+.divider::before{content:"";position:absolute;left:-14px;right:-14px;top:0;bottom:0}
+.divider b{position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 10px #0008}
+.tag{position:absolute;top:10px;padding:3px 9px;border-radius:6px;background:#000a;font-size:11px;font-family:var(--mono);z-index:4;pointer-events:none;display:none}
+.tag.l{left:10px}.tag.r{right:10px}
+
+@media (max-width:900px){
+  .app{grid-template-columns:1fr}
+  .side{max-height:none;border-right:0;border-bottom:1px solid var(--line)}
+  .vp{min-height:62dvh}
+  .sub{display:none}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><div class="mark"><i></i><i></i></div><span data-i="title">free$caler studio</span><span class="sub" data-i="sub"></span></div>
+  <div class="seg" id="langSeg"><button data-lang="id">ID</button><button data-lang="en">EN</button></div>
+</header>
+
+<main class="app">
+  <aside class="side">
+    <section class="card">
+      <h2><span class="num">01</span><span data-i="image">Image</span></h2>
+      <div class="drop" id="drop" tabindex="0">
+        <b data-i="drop">Drop an image, click to browse, or paste</b>
+        <small data-i="dropHint"></small>
+      </div>
+      <input type="file" id="file" accept="image/*" hidden>
+      <div class="meta" id="meta"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">02</span><span data-i="size">Size</span></h2>
+      <div class="chips" id="chips">
+        <button class="chip" data-mode="2">2×</button>
+        <button class="chip" data-mode="3">3×</button>
+        <button class="chip" data-mode="4">4×</button>
+        <button class="chip" data-mode="8">8×</button>
+        <button class="chip" data-mode="16">16×</button>
+      </div>
+      <div class="row"><label data-i="scale">Scale</label>
+        <div class="field"><button class="step" id="fMinus">−</button><input type="number" id="factor" min="0.1" max="16" step="0.25"><button class="step" id="fPlus">+</button></div>
+      </div>
+      <div class="row"><label data-i="unit">Unit</label>
+        <div class="seg" id="unitSeg"><button data-unit="px" class="on">px</button><button data-unit="cm">cm</button></div>
+      </div>
+      <div class="row"><label data-i="width">Width</label><div class="field"><input type="number" id="wIn" step="any"></div></div>
+      <div class="row"><label data-i="height">Height</label><div class="field"><input type="number" id="hIn" step="any"></div></div>
+      <div class="row"><label>DPI</label><div class="field"><input type="number" id="dpi" value="300" min="30" max="1200" step="1"></div></div>
+      <p class="info" id="sizeInfo"></p>
+      <div class="warn" id="warn"></div>
+    </section>
+
+    <section class="card">
+      <h2><span class="num">03</span><span data-i="enhance">Enhance</span></h2>
+      <div class="row"><label data-i="method">Method</label>
+        <div class="field"><select id="method">
+          <option value="lanczos" data-i="m_lanczos"></option>
+          <option value="bicubic" data-i="m_bicubic"></option>
+          <option value="bilinear" data-i="m_bilinear"></option>
+          <option value="nearest" data-i="m_nearest"></option>
+        </select></div>
+      </div>
+      <p class="hint" id="methodHint"></p>
+      <div class="row"><label data-i="sharpen">Sharpen</label><input type="range" id="amount" min="0" max="250" step="5" value="60"><span class="val" id="amountV"></span></div>
+      <div class="row"><label data-i="radius">Radius</label><input type="range" id="radius" min="0.3" max="3" step="0.1" value="1"><span class="val" id="radiusV"></span></div>
+      <div class="row"><label data-i="format">Format</label>
+        <div class="field"><select id="fmt"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></div>
+      </div>
+      <div class="row" id="qRow" style="display:none"><label data-i="quality">Quality</label><input type="range" id="quality" min="50" max="100" step="1" value="92"><span class="val" id="qualityV"></span></div>
+      <details><summary data-i="howT">How does it work?</summary><p data-i="howB"></p></details>
+    </section>
+
+    <div>
+      <button class="go" id="go" disabled data-i="upscale">Upscale</button>
+      <button class="go ghost" id="cancel" style="display:none" data-i="cancel">Cancel</button>
+      <button class="go ghost" id="dl" disabled data-i="download">Download</button>
+      <div class="bar" id="bar"><i></i></div>
+      <div class="status" id="status"></div>
+      <div class="priv" data-i="priv"></div>
+    </div>
+  </aside>
+
+  <section class="stagewrap">
+    <div class="toolbar">
+      <button class="tb" id="zOut">−</button><span class="zoomv" id="zVal">100%</span><button class="tb" id="zIn">+</button>
+      <button class="tb" id="zFit" data-i="fit">Fit</button><button class="tb" id="z1">1:1</button>
+      <span class="sp"></span>
+      <span class="info" id="viewInfo"></span>
+    </div>
+    <div class="vp" id="vp">
+      <div class="stage" id="stage"><canvas id="cvO"></canvas><canvas id="cvR"></canvas></div>
+      <div class="tag l" id="tagL"></div><div class="tag r" id="tagR"></div>
+      <div class="divider" id="divider"><b>⇆</b></div>
+      <div class="empty" id="empty" data-i="empty"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+"use strict";
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+const MAXPX=64e6, MAXSIDE=16384;
+
+/* ---------------- i18n ---------------- */
+const I18N={
+en:{title:"free$caler studio",sub:"Enlarge images in your browser",image:"Image",size:"Size",enhance:"Enhance",
+drop:"Drop an image, click to browse, or paste",dropHint:"PNG · JPG · WebP — output up to 64 MP",
+scale:"Scale",unit:"Unit",width:"Width",height:"Height",method:"Method",sharpen:"Sharpen",radius:"Radius",format:"Format",quality:"Quality",
+upscale:"Upscale",cancel:"Cancel",download:"Download",fit:"Fit",empty:"Drop an image here to begin",
+original:"Original",upscaled:"Upscaled",
+m_lanczos:"Lanczos 3 (sharpest)",m_bicubic:"Bicubic (smooth)",m_bilinear:"Bilinear (soft)",m_nearest:"Nearest (pixel art)",
+h_lanczos:"Looks at a 6×6 neighbourhood with a windowed-sinc filter. Crispest edges — best for photos and artwork.",
+h_bicubic:"Fits a smooth curve through 4×4 pixels. Slightly softer than Lanczos, with fewer halos.",
+h_bilinear:"Blends the 4 nearest pixels. Soft and fast.",
+h_nearest:"Copies each pixel as a hard block. Keeps pixel-art edges perfectly sharp.",
+howT:"How does it work?",
+howB:"Upscaling creates new pixels between the originals by weighting nearby pixels with a filter (the method above). Sharpen then restores edge contrast with an unsharp mask: it adds back the difference between the image and a blurred copy of itself. This is classic resampling, not AI — the image becomes larger and crisper, but real detail that was never captured can't be invented.",
+priv:"Processed locally — your image never leaves this device.",
+loaded:"{w} × {h} px · {kb}",info:"{w} × {h} px · {mp} MP",infoCm:" · {cw} × {ch} cm @ {d} DPI",
+tooBig:"Output too large (max 64 MP / 16384 px per side). Lower the scale.",
+resample:"Resampling…",sharp:"Sharpening…",done:"Done in {s}s",err:"Couldn't open that image.",cancelled:"Cancelled.",fail:"Processing failed: {m}",
+bigImg:"That image is too large to open here.",prep:"Preparing file…"},
+id:{title:"free$caler studio",sub:"Perbesar gambar langsung di browser",image:"Gambar",size:"Ukuran",enhance:"Peningkatan",
+drop:"Jatuhkan gambar, klik untuk memilih, atau tempel",dropHint:"PNG · JPG · WebP — hasil hingga 64 MP",
+scale:"Skala",unit:"Satuan",width:"Lebar",height:"Tinggi",method:"Metode",sharpen:"Ketajaman",radius:"Radius",format:"Format",quality:"Kualitas",
+upscale:"Perbesar",cancel:"Batal",download:"Unduh",fit:"Pas",empty:"Jatuhkan gambar di sini untuk mulai",
+original:"Asli",upscaled:"Hasil",
+m_lanczos:"Lanczos 3 (paling tajam)",m_bicubic:"Bicubic (halus)",m_bilinear:"Bilinear (lembut)",m_nearest:"Nearest (pixel art)",
+h_lanczos:"Menimbang area 6×6 piksel dengan filter windowed-sinc. Tepi paling tajam — terbaik untuk foto dan karya seni.",
+h_bicubic:"Mencocokkan kurva halus pada 4×4 piksel. Sedikit lebih lembut dari Lanczos, halo lebih sedikit.",
+h_bilinear:"Mencampur 4 piksel terdekat. Lembut dan cepat.",
+h_nearest:"Menyalin tiap piksel sebagai blok keras. Menjaga tepi pixel art tetap tajam.",
+howT:"Bagaimana cara kerjanya?",
+howB:"Upscaling membuat piksel baru di antara piksel asli dengan menimbang piksel di sekitarnya memakai filter (metode di atas). Ketajaman lalu mengembalikan kontras tepi dengan unsharp mask: menambahkan selisih antara gambar dan salinannya yang diburamkan. Ini resampling klasik, bukan AI — gambar jadi lebih besar dan tajam, tetapi detail asli yang tidak pernah terekam tidak bisa dibuat-buat.",
+priv:"Diproses lokal — gambar Anda tidak pernah meninggalkan perangkat ini.",
+loaded:"{w} × {h} px · {kb}",info:"{w} × {h} px · {mp} MP",infoCm:" · {cw} × {ch} cm @ {d} DPI",
+tooBig:"Hasil terlalu besar (maks 64 MP / 16384 px per sisi). Kurangi skala.",
+resample:"Memproses ulang…",sharp:"Mempertajam…",done:"Selesai dalam {s} dtk",err:"Gambar tidak dapat dibuka.",cancelled:"Dibatalkan.",fail:"Gagal memproses: {m}",
+bigImg:"Gambar terlalu besar untuk dibuka di sini.",prep:"Menyiapkan file…"}
+};
+let lang="en";
+try{const s=localStorage.getItem("ups-lang");lang=s||((navigator.language||"").toLowerCase().startsWith("id")?"id":"en")}catch(e){}
+const t=(k,v={})=>(I18N[lang][k]||k).replace(/\{(\w+)\}/g,(_,n)=>v[n]);
+
+/* ---------------- state ---------------- */
+const S={w:0,h:0,name:"image",hasImg:false,scale:2,mode:"2",unit:"px",dpi:300,res:null,busy:false,worker:null,view:{z:1,x:0,y:0},cmp:.5};
+const cvO=$("#cvO"), cvR=$("#cvR"), vp=$("#vp"), stage=$("#stage"), divider=$("#divider");
+const ctxO=cvO.getContext("2d",{willReadFrequently:true});
+
+function applyLang(){
+  document.documentElement.lang=lang;
+  $$("[data-i]").forEach(e=>e.textContent=t(e.dataset.i));
+  $$("#langSeg button").forEach(b=>b.classList.toggle("on",b.dataset.lang===lang));
+  $("#tagL").textContent=t("original");$("#tagR").textContent=t("upscaled");
+  updateUI();
+}
+$("#langSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;lang=b.dataset.lang;try{localStorage.setItem("ups-lang",lang)}catch(_){}applyLang()};
+
+/* ---------------- size logic ---------------- */
+const outDims=()=>[Math.max(1,Math.round(S.w*S.scale)),Math.max(1,Math.round(S.h*S.scale))];
+const fmtLen=px=>S.unit==="cm"?(px/S.dpi*2.54).toFixed(2):String(px);
+function setScale(s,mode){S.scale=clamp(s,.1,16);S.mode=mode;updateUI()}
+function updateUI(){
+  const has=S.hasImg;
+  $$("#chips .chip").forEach(c=>c.classList.toggle("on",has&&S.mode===c.dataset.mode));
+  $$("#unitSeg button").forEach(b=>b.classList.toggle("on",b.dataset.unit===S.unit));
+  $("#methodHint").textContent=t("h_"+$("#method").value);
+  $("#amountV").textContent=$("#amount").value+"%";
+  $("#radiusV").textContent=(+$("#radius").value).toFixed(1);
+  $("#qualityV").textContent=$("#quality").value;
+  $("#qRow").style.display=$("#fmt").value==="png"?"none":"flex";
+  let tooBig=false;
+  if(has){
+    const [W,H]=outDims();
+    $("#factor").value=+S.scale.toFixed(3);
+    $("#wIn").value=fmtLen(W);$("#hIn").value=fmtLen(H);
+    let info=t("info",{w:W,h:H,mp:(W*H/1e6).toFixed(1)});
+    if(S.unit==="cm")info+=t("infoCm",{cw:(W/S.dpi*2.54).toFixed(2),ch:(H/S.dpi*2.54).toFixed(2),d:S.dpi});
+    $("#sizeInfo").textContent=info;
+    tooBig=W*H>MAXPX||Math.max(W,H)>MAXSIDE;
+  }else{$("#factor").value=S.scale;$("#wIn").value="";$("#hIn").value="";$("#sizeInfo").textContent=""}
+  $("#warn").textContent=tooBig?t("tooBig"):"";
+  $("#go").disabled=!has||tooBig||S.busy;
+  $("#dl").disabled=!S.res||S.busy;
+  $("#go").style.display=S.busy?"none":"block";
+  $("#cancel").style.display=S.busy?"block":"none";
+}
+$("#chips").onclick=e=>{const c=e.target.closest(".chip");if(!c||!S.hasImg)return;
+  const m=c.dataset.mode;setScale(+m,m)};
+$("#fMinus").onclick=()=>S.hasImg&&setScale(S.scale-.25,"custom");
+$("#fPlus").onclick=()=>S.hasImg&&setScale(S.scale+.25,"custom");
+$("#factor").onchange=e=>{const v=parseFloat(e.target.value);if(v>0&&S.hasImg)setScale(v,"custom");else updateUI()};
+$("#unitSeg").onclick=e=>{const b=e.target.closest("button");if(!b)return;S.unit=b.dataset.unit;updateUI()};
+$("#dpi").onchange=e=>{const v=clamp(parseInt(e.target.value)||300,30,1200);S.dpi=v;e.target.value=v;updateUI()};
+const toPx=v=>S.unit==="cm"?v/2.54*S.dpi:v;
+$("#wIn").onchange=e=>{const v=parseFloat(e.target.value);if(v>0&&S.hasImg)setScale(toPx(v)/S.w,"custom");else updateUI()};
+$("#hIn").onchange=e=>{const v=parseFloat(e.target.value);if(v>0&&S.hasImg)setScale(toPx(v)/S.h,"custom");else updateUI()};
+["method","amount","radius","quality","fmt"].forEach(id=>$("#"+id).addEventListener("input",updateUI));
+
+/* ---------------- loading images ---------------- */
+async function loadFile(f){
+  if(!f||!f.type.startsWith("image/"))return;
+  let src;
+  try{src=await createImageBitmap(f)}
+  catch(_){
+    try{
+      const url=URL.createObjectURL(f);const im=new Image();
+      await new Promise((ok,no)=>{im.onload=ok;im.onerror=no;im.src=url});src=im;
+    }catch(e){$("#status").textContent=t("err");return}
+  }
+  const w=src.width||src.naturalWidth,h=src.height||src.naturalHeight;
+  if(w*h>100e6){$("#status").textContent=t("bigImg");return}
+  cvO.width=w;cvO.height=h;ctxO.clearRect(0,0,w,h);ctxO.drawImage(src,0,0);
+  if(src.close)src.close();
+  S.w=w;S.h=h;S.hasImg=true;S.res=null;cvR.width=cvR.height=0;
+  S.name=(f.name||"image").replace(/\.[^.]+$/,"").replace(/[^\p{L}\p{N} ._-]/gu,"").trim()||"image";
+  const kb=f.size>1048576?(f.size/1048576).toFixed(1)+" MB":Math.max(1,Math.round(f.size/1024))+" KB";
+  $("#meta").innerHTML="<span>"+S.name.replace(/</g,"&lt;")+"</span><br>"+t("loaded",{w,h,kb});
+  $("#empty").style.display="none";$("#status").textContent="";
+  updateUI();layoutStage();fitView();
+}
+const drop=$("#drop"),file=$("#file");
+drop.onclick=()=>file.click();
+drop.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();file.click()}};
+file.onchange=()=>{loadFile(file.files[0]);file.value=""};
+[["dragover",1],["dragenter",1],["dragleave",0],["drop",0]].forEach(([ev,on])=>{
+  const h=e=>{e.preventDefault();drop.classList.toggle("over",!!on);vp.classList.toggle("over",!!on);
+    if(ev==="drop"&&e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0])};
+  drop.addEventListener(ev,h);vp.addEventListener(ev,h);
+});
+window.addEventListener("paste",e=>{const it=[...(e.clipboardData?.items||[])].find(i=>i.type.startsWith("image/"));if(it)loadFile(it.getAsFile())});
+
+/* ---------------- worker (resampling + unsharp mask) ---------------- */
+function workerMain(){
+  const K={
+    lanczos:{a:3,f:x=>{x=Math.abs(x);if(x>=3)return 0;if(x<1e-8)return 1;const p=Math.PI*x;return 3*Math.sin(p)*Math.sin(p/3)/(p*p)}},
+    bicubic:{a:2,f:x=>{x=Math.abs(x);if(x<1)return 1.5*x*x*x-2.5*x*x+1;if(x<2)return -.5*x*x*x+2.5*x*x-4*x+2;return 0}},
+    bilinear:{a:1,f:x=>{x=Math.abs(x);return x<1?1-x:0}}
+  };
+  function weights(srcN,dstN,m){
+    const scale=dstN/srcN;
+    if(m==="nearest"){
+      const idx=new Int32Array(dstN),w=new Float32Array(dstN).fill(1);
+      for(let i=0;i<dstN;i++)idx[i]=Math.min(srcN-1,Math.floor((i+.5)/scale));
+      return{stride:1,idx,w};
+    }
+    const k=K[m],fs=Math.max(1,1/scale),sup=k.a*fs,stride=Math.ceil(sup*2)+1;
+    const idx=new Int32Array(dstN*stride),w=new Float32Array(dstN*stride);
+    for(let i=0;i<dstN;i++){
+      const c=(i+.5)/scale-.5,s0=Math.ceil(c-sup),e0=Math.floor(c+sup),b=i*stride;let sum=0;
+      for(let j=s0,n=0;j<=e0&&n<stride;j++,n++){
+        const wt=k.f((j-c)/fs);idx[b+n]=j<0?0:j>=srcN?srcN-1:j;w[b+n]=wt;sum+=wt;
+      }
+      if(sum!==0)for(let n=0;n<stride;n++)w[b+n]/=sum;
+    }
+    return{stride,idx,w};
+  }
+  const P=(p,l)=>postMessage({t:"p",p,l});
+  function hpass(src,W,H,dW,m){
+    const {stride,idx,w}=weights(W,dW,m),out=new Uint8ClampedArray(dW*H*4);
+    for(let y=0;y<H;y++){
+      const so=y*W*4,o=y*dW*4;
+      for(let x=0;x<dW;x++){
+        let r=0,g=0,b=0,a=0;const wb=x*stride;
+        for(let n=0;n<stride;n++){
+          const wt=w[wb+n];if(wt===0)continue;
+          const p=so+idx[wb+n]*4;r+=wt*src[p];g+=wt*src[p+1];b+=wt*src[p+2];a+=wt*src[p+3];
+        }
+        const q=o+x*4;out[q]=r;out[q+1]=g;out[q+2]=b;out[q+3]=a;
+      }
+      if((y&31)===0)P(.45*y/H,"r");
+    }
+    return out;
+  }
+  function vpass(src,dW,H,dH,m){
+    const {stride,idx,w}=weights(H,dH,m),rl=dW*4,out=new Uint8ClampedArray(rl*dH),acc=new Float32Array(rl);
+    for(let y=0;y<dH;y++){
+      acc.fill(0);const wb=y*stride;
+      for(let n=0;n<stride;n++){
+        const wt=w[wb+n];if(wt===0)continue;
+        const base=idx[wb+n]*rl;
+        for(let i=0;i<rl;i++)acc[i]+=wt*src[base+i];
+      }
+      const o=y*rl;for(let i=0;i<rl;i++)out[o+i]=acc[i];
+      if((y&31)===0)P(.45+.45*y/dH,"r");
+    }
+    return out;
+  }
+  function unsharp(d,W,H,amount,radius,thr){
+    const sg=radius,r=Math.max(1,Math.ceil(sg*3)),size=2*r+1,g=new Float32Array(size);let s=0;
+    for(let k=-r;k<=r;k++){g[k+r]=Math.exp(-k*k/(2*sg*sg));s+=g[k+r]}
+    for(let k=0;k<size;k++)g[k]/=s;
+    const rl=W*3,ring=new Float32Array(size*rl),ids=new Int32Array(size).fill(-999999),offs=new Int32Array(size);
+    function blurRow(id){
+      const slot=((id%size)+size)%size;if(ids[slot]===id)return slot*rl;
+      ids[slot]=id;const yy=id<0?0:id>=H?H-1:id,so=yy*W*4,ro=slot*rl;
+      for(let x=0;x<W;x++){
+        let R=0,G=0,B=0;
+        for(let k=-r;k<=r;k++){
+          let xx=x+k;xx=xx<0?0:xx>=W?W-1:xx;
+          const p=so+xx*4,wt=g[k+r];R+=wt*d[p];G+=wt*d[p+1];B+=wt*d[p+2];
+        }
+        const q=ro+x*3;ring[q]=R;ring[q+1]=G;ring[q+2]=B;
+      }
+      return ro;
+    }
+    for(let y=0;y<H;y++){
+      for(let k=-r;k<=r;k++)offs[k+r]=blurRow(y+k);
+      const o=y*W*4;
+      for(let x=0;x<W;x++){
+        const p=o+x*4;
+        for(let c=0;c<3;c++){
+          let bl=0;for(let k=0;k<size;k++)bl+=g[k]*ring[offs[k]+x*3+c];
+          const orig=d[p+c],diff=orig-bl;
+          if(diff>=thr||diff<=-thr)d[p+c]=orig+amount*diff;
+        }
+      }
+      if((y&31)===0)P(.9+.1*y/H,"s");
+    }
+  }
+  onmessage=e=>{
+    try{
+      const {buf,W,H,dW,dH,m,amount,radius,thr,hasAlpha}=e.data;
+      let src=new Uint8ClampedArray(buf);
+      if(hasAlpha)for(let i=0;i<src.length;i+=4){const a=src[i+3]/255;src[i]*=a;src[i+1]*=a;src[i+2]*=a}
+      let a=hpass(src,W,H,dW,m);src=null;
+      let b=vpass(a,dW,H,dH,m);a=null;
+      if(hasAlpha)for(let i=0;i<b.length;i+=4){const al=b[i+3];if(al>0&&al<255){const f=255/al;b[i]*=f;b[i+1]*=f;b[i+2]*=f}}
+      if(amount>0)unsharp(b,dW,dH,amount,radius,thr);
+      postMessage({t:"done",buf:b.buffer,dW,dH},[b.buffer]);
+    }catch(err){postMessage({t:"err",m:String(err&&err.message||err)})}
+  };
+}
+
+/* ---------------- run ---------------- */
+function setProgress(p,l){
+  $("#bar").style.display="block";$("#bar i").style.width=(p*100).toFixed(1)+"%";
+  $("#status").textContent=l==="s"?t("sharp"):t("resample");
+}
+function endBusy(){S.busy=false;if(S.worker){S.worker.terminate();S.worker=null}
+  setTimeout(()=>{if(!S.busy)$("#bar").style.display="none"},500);updateUI()}
+$("#go").onclick=()=>{
+  if(!S.hasImg||S.busy)return;
+  const [dW,dH]=outDims();if(dW*dH>MAXPX||Math.max(dW,dH)>MAXSIDE)return;
+  const id=ctxO.getImageData(0,0,S.w,S.h),d=id.data;
+  let hasAlpha=false;for(let i=3;i<d.length;i+=4)if(d[i]<255){hasAlpha=true;break}
+  S.busy=true;updateUI();setProgress(0,"r");
+  const t0=performance.now();
+  const url=URL.createObjectURL(new Blob(["("+workerMain.toString()+")()"],{type:"text/javascript"}));
+  const wk=S.worker=new Worker(url);URL.revokeObjectURL(url);
+  wk.onmessage=e=>{
+    const m=e.data;
+    if(m.t==="p")setProgress(m.p,m.l);
+    else if(m.t==="done"){
+      cvR.width=m.dW;cvR.height=m.dH;
+      cvR.getContext("2d").putImageData(new ImageData(new Uint8ClampedArray(m.buf),m.dW,m.dH),0,0);
+      S.res={w:m.dW,h:m.dH,hasAlpha};
+      $("#bar i").style.width="100%";
+      endBusy();layoutStage();fitView();
+      $("#status").textContent=t("done",{s:((performance.now()-t0)/1000).toFixed(1)});
+    }else if(m.t==="err"){endBusy();$("#status").textContent=t("fail",{m:m.m})}
+  };
+  wk.onerror=e=>{endBusy();$("#status").textContent=t("fail",{m:e.message||"worker"})};
+  wk.postMessage({buf:d.buffer,W:S.w,H:S.h,dW,dH,m:$("#method").value,
+    amount:+$("#amount").value/100,radius:+$("#radius").value,thr:0,hasAlpha},[d.buffer]);
+};
+$("#cancel").onclick=()=>{endBusy();$("#status").textContent=t("cancelled")};
+
+/* ---------------- download ---------------- */
+$("#dl").onclick=()=>{
+  if(!S.res)return;
+  const f=$("#fmt").value,mime="image/"+f,q=+$("#quality").value/100,ext=f==="jpeg"?"jpg":f;
+  $("#status").textContent=t("prep");
+  let src=cvR;
+  if(f==="jpeg"){src=document.createElement("canvas");src.width=S.res.w;src.height=S.res.h;
+    const c=src.getContext("2d");c.fillStyle="#fff";c.fillRect(0,0,src.width,src.height);c.drawImage(cvR,0,0)}
+  src.toBlob(b=>{
+    if(!b){$("#status").textContent=t("fail",{m:"export"});return}
+    const a=document.createElement("a");a.href=URL.createObjectURL(b);
+    a.download=S.name+"_"+S.res.w+"x"+S.res.h+"."+ext;a.click();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+    $("#status").textContent=(b.size>1048576?(b.size/1048576).toFixed(1)+" MB":Math.round(b.size/1024)+" KB");
+  },mime,f==="png"?undefined:q);
+};
+
+/* ---------------- viewport: zoom / pan / compare ---------------- */
+const dispDims=()=>S.res?[S.res.w,S.res.h]:[S.w,S.h];
+function layoutStage(){
+  const [DW,DH]=dispDims();
+  stage.style.width=DW+"px";stage.style.height=DH+"px";
+  for(const c of [cvO,cvR]){c.style.width=DW+"px";c.style.height=DH+"px"}
+  cvR.style.display=S.res?"block":"none";
+  $("#tagL").style.display=$("#tagR").style.display=S.res?"block":"none";
+  divider.style.display=S.res?"block":"none";
+  $("#viewInfo").textContent=S.hasImg?(S.res?DW+" × "+DH+" px":S.w+" × "+S.h+" px"):"";
+}
+function applyView(){
+  const v=S.view;
+  stage.style.transform="translate("+v.x+"px,"+v.y+"px) scale("+v.z+")";
+  vp.classList.toggle("px",v.z>1);
+  $("#zVal").textContent=Math.round(v.z*100)+"%";
+  const [DW,DH]=dispDims();
+  if(S.res){
+    cvR.style.clipPath="inset(0 0 0 "+(S.cmp*100)+"%)";
+    divider.style.left=(v.x+S.cmp*DW*v.z)+"px";
+  }
+}
+function fitView(){
+  if(!S.hasImg){applyView();return}
+  const r=vp.getBoundingClientRect(),[DW,DH]=dispDims();
+  const z=clamp(Math.min((r.width-32)/DW,(r.height-32)/DH),.01,16);
+  S.view={z,x:(r.width-DW*z)/2,y:(r.height-DH*z)/2};applyView();
+}
+function zoomAt(f,cx,cy){
+  const v=S.view,nz=clamp(v.z*f,.01,32),k=nz/v.z;
+  v.x=cx-(cx-v.x)*k;v.y=cy-(cy-v.y)*k;v.z=nz;applyView();
+}
+function zoomCenter(f){const r=vp.getBoundingClientRect();zoomAt(f,r.width/2,r.height/2)}
+$("#zIn").onclick=()=>zoomCenter(1.25);$("#zOut").onclick=()=>zoomCenter(.8);
+$("#zFit").onclick=fitView;
+$("#z1").onclick=()=>{if(!S.hasImg)return;const r=vp.getBoundingClientRect();zoomAt(1/S.view.z,r.width/2,r.height/2)};
+vp.addEventListener("wheel",e=>{
+  if(!S.hasImg)return;e.preventDefault();
+  const r=vp.getBoundingClientRect();zoomAt(Math.exp(-e.deltaY*(e.ctrlKey?.01:.0015)),e.clientX-r.left,e.clientY-r.top);
+},{passive:false});
+let pan=null;
+vp.addEventListener("pointerdown",e=>{
+  if(!S.hasImg||e.target.closest(".divider"))return;
+  pan={x:e.clientX,y:e.clientY,vx:S.view.x,vy:S.view.y};vp.setPointerCapture(e.pointerId);vp.classList.add("drag");
+});
+vp.addEventListener("pointermove",e=>{
+  if(!pan)return;S.view.x=pan.vx+e.clientX-pan.x;S.view.y=pan.vy+e.clientY-pan.y;applyView();
+});
+const endPan=()=>{pan=null;vp.classList.remove("drag")};
+vp.addEventListener("pointerup",endPan);vp.addEventListener("pointercancel",endPan);
+let cmpDrag=false;
+divider.addEventListener("pointerdown",e=>{cmpDrag=true;divider.setPointerCapture(e.pointerId);e.stopPropagation()});
+divider.addEventListener("pointermove",e=>{
+  if(!cmpDrag)return;
+  const r=vp.getBoundingClientRect(),[DW]=dispDims();
+  S.cmp=clamp((e.clientX-r.left-S.view.x)/(DW*S.view.z),0,1);applyView();
+});
+divider.addEventListener("pointerup",()=>cmpDrag=false);
+divider.addEventListener("pointercancel",()=>cmpDrag=false);
+new ResizeObserver(()=>{if(S.hasImg)applyView()}).observe(vp);
+window.addEventListener("resize",()=>{if(S.hasImg)fitView()});
+
+applyLang();applyView();
+</script>
+</body>
+</html>
