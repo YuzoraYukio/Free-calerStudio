@@ -68,3 +68,10 @@ using the Software and delete any copies you made.
 10. PERMISSIONS
 To request permission for anything this license does not allow, contact the
 Owner through the profile of the GitHub account that publishes this Software.
+
+11. THIRD-PARTY COMPONENTS
+This license covers only the Owner's own code and design. Third-party
+components used by the Software, including the Real-ESRGAN AI models and the
+ONNX Runtime Web engine, are licensed under their own terms, which are listed
+in THIRD-PARTY-NOTICES.md. Nothing in this license restricts rights granted to
+you by those licenses.

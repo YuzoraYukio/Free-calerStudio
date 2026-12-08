@@ -143,6 +143,8 @@ details p{margin:6px 0 0}
       <h2><span class="num">03</span><span data-i="enhance">Enhance</span></h2>
       <div class="row"><label data-i="method">Method</label>
         <div class="field"><select id="method">
+          <option value="ai_general" data-i="m_ai_general" selected></option>
+          <option value="ai_anime" data-i="m_ai_anime"></option>
           <option value="lanczos" data-i="m_lanczos"></option>
           <option value="bicubic" data-i="m_bicubic"></option>
           <option value="bilinear" data-i="m_bilinear"></option>
@@ -150,7 +152,7 @@ details p{margin:6px 0 0}
         </select></div>
       </div>
       <p class="hint" id="methodHint"></p>
-      <div class="row"><label data-i="sharpen">Sharpen</label><input type="range" id="amount" min="0" max="250" step="5" value="60"><span class="val" id="amountV"></span></div>
+      <div class="row"><label data-i="sharpen">Sharpen</label><input type="range" id="amount" min="0" max="250" step="5" value="0"><span class="val" id="amountV"></span></div>
       <div class="row"><label data-i="radius">Radius</label><input type="range" id="radius" min="0.3" max="3" step="0.1" value="1"><span class="val" id="radiusV"></span></div>
       <div class="row"><label data-i="format">Format</label>
         <div class="field"><select id="fmt"><option value="png">PNG</option><option value="jpeg">JPG</option><option value="webp">WebP</option></select></div>
@@ -200,14 +202,14 @@ drop:"Drop an image, click to browse, or paste",dropHint:"PNG · JPG · WebP",
 scale:"Scale",unit:"Unit",width:"Width",height:"Height",method:"Method",sharpen:"Sharpen",radius:"Radius",format:"Format",quality:"Quality",
 upscale:"Upscale",cancel:"Cancel",download:"Download",fit:"Fit",empty:"Drop an image here to begin",
 original:"Original",upscaled:"Upscaled",
-m_lanczos:"Lanczos 3 (sharpest)",m_bicubic:"Bicubic (smooth)",m_bilinear:"Bilinear (soft)",m_nearest:"Nearest (pixel art)",
-h_lanczos:"Looks at a 6×6 neighbourhood with a windowed-sinc filter. Crispest edges — best for photos and artwork.",
+m_ai_general:"AI · Photo / general (sharpest)",m_ai_anime:"AI · Anime / illustration (sharpest)",m_lanczos:"Lanczos 3 (classic)",m_bicubic:"Bicubic (smooth)",m_bilinear:"Bilinear (soft)",m_nearest:"Nearest (pixel art)",
+h_ai_general:"A neural network (Real-ESRGAN) that redraws edges and detail instead of just smoothing between pixels, so results are far sharper. It works in 4× steps; other scales are resampled from that. First use downloads a small engine and the model (about 5 MB), so you need internet once. Slower than the classic methods.",h_ai_anime:"The same AI engine tuned for anime, cartoons and line art (flat colours, clean outlines). Smaller and faster.",h_lanczos:"Looks at a 6×6 neighbourhood with a windowed-sinc filter. Crispest edges — best for photos and artwork.",
 h_bicubic:"Fits a smooth curve through 4×4 pixels. Slightly softer than Lanczos, with fewer halos.",
 h_bilinear:"Blends the 4 nearest pixels. Soft and fast.",
 h_nearest:"Copies each pixel as a hard block. Keeps pixel-art edges perfectly sharp.",
 howT:"How does it work?",
-howB:"Upscaling creates new pixels between the originals by weighting nearby pixels with a filter (the method above). Sharpen then restores edge contrast with an unsharp mask: it adds back the difference between the image and a blurred copy of itself. This is classic resampling, not AI — the image becomes larger and crisper, but real detail that was never captured can't be invented.",
-priv:"Processed locally — your image never leaves this device.",
+howB:"The AI methods use a neural network trained on many images: it redraws edges and texture, which looks much sharper, but the extra detail is a plausible guess, not recovered truth. The classic methods work differently. Upscaling creates new pixels between the originals by weighting nearby pixels with a filter (the method above). Sharpen then restores edge contrast with an unsharp mask: it adds back the difference between the image and a blurred copy of itself. This is classic resampling, not AI — the image becomes larger and crisper, but real detail that was never captured can't be invented.",
+priv:"Processed locally — your image never leaves this device.",aiLoad:"Loading AI model…",aiRun:"AI upscaling…",aiFail:"The AI model couldn't be loaded (it needs internet the first time), so Lanczos was used instead.",
 loaded:"{w} × {h} px · {kb}",info:"{w} × {h} px · {mp} MP",infoCm:" · {cw} × {ch} cm @ {d} DPI",
 tooBig:"Your device ran out of memory for an image this large. Try a lower scale.",note:"Very large output: it will be streamed and saved as PNG, with a preview shown here.",stream:"Streaming PNG…",preview:"preview",hugeFmt:"Very large outputs are always saved as PNG.",
 resample:"Resampling…",sharp:"Sharpening…",done:"Done in {s}s",err:"Couldn't open that image.",cancelled:"Cancelled.",fail:"Processing failed: {m}",
@@ -217,14 +219,14 @@ drop:"Jatuhkan gambar, klik untuk memilih, atau tempel",dropHint:"PNG · JPG · 
 scale:"Skala",unit:"Satuan",width:"Lebar",height:"Tinggi",method:"Metode",sharpen:"Ketajaman",radius:"Radius",format:"Format",quality:"Kualitas",
 upscale:"Perbesar",cancel:"Batal",download:"Unduh",fit:"Pas",empty:"Jatuhkan gambar di sini untuk mulai",
 original:"Asli",upscaled:"Hasil",
-m_lanczos:"Lanczos 3 (paling tajam)",m_bicubic:"Bicubic (halus)",m_bilinear:"Bilinear (lembut)",m_nearest:"Nearest (pixel art)",
-h_lanczos:"Menimbang area 6×6 piksel dengan filter windowed-sinc. Tepi paling tajam — terbaik untuk foto dan karya seni.",
+m_ai_general:"AI · Foto / umum (paling tajam)",m_ai_anime:"AI · Anime / ilustrasi (paling tajam)",m_lanczos:"Lanczos 3 (klasik)",m_bicubic:"Bicubic (halus)",m_bilinear:"Bilinear (lembut)",m_nearest:"Nearest (pixel art)",
+h_ai_general:"Jaringan saraf (Real-ESRGAN) yang menggambar ulang tepi dan detail, bukan sekadar menghaluskan antar piksel, sehingga hasilnya jauh lebih tajam. Bekerja dalam langkah 4×; skala lain diambil dari hasil itu. Pemakaian pertama mengunduh mesin kecil dan model (sekitar 5 MB), jadi perlu internet sekali. Lebih lambat dari metode klasik.",h_ai_anime:"Mesin AI yang sama, disetel untuk anime, kartun, dan line art (warna rata, garis bersih). Lebih kecil dan lebih cepat.",h_lanczos:"Menimbang area 6×6 piksel dengan filter windowed-sinc. Tepi paling tajam — terbaik untuk foto dan karya seni.",
 h_bicubic:"Mencocokkan kurva halus pada 4×4 piksel. Sedikit lebih lembut dari Lanczos, halo lebih sedikit.",
 h_bilinear:"Mencampur 4 piksel terdekat. Lembut dan cepat.",
 h_nearest:"Menyalin tiap piksel sebagai blok keras. Menjaga tepi pixel art tetap tajam.",
 howT:"Bagaimana cara kerjanya?",
-howB:"Upscaling membuat piksel baru di antara piksel asli dengan menimbang piksel di sekitarnya memakai filter (metode di atas). Ketajaman lalu mengembalikan kontras tepi dengan unsharp mask: menambahkan selisih antara gambar dan salinannya yang diburamkan. Ini resampling klasik, bukan AI — gambar jadi lebih besar dan tajam, tetapi detail asli yang tidak pernah terekam tidak bisa dibuat-buat.",
-priv:"Diproses lokal — gambar Anda tidak pernah meninggalkan perangkat ini.",
+howB:"Metode AI memakai jaringan saraf yang dilatih dari banyak gambar: ia menggambar ulang tepi dan tekstur sehingga tampak jauh lebih tajam, tetapi detail tambahan itu hanya tebakan yang masuk akal, bukan kebenaran yang dipulihkan. Metode klasik bekerja berbeda. Upscaling membuat piksel baru di antara piksel asli dengan menimbang piksel di sekitarnya memakai filter (metode di atas). Ketajaman lalu mengembalikan kontras tepi dengan unsharp mask: menambahkan selisih antara gambar dan salinannya yang diburamkan. Ini resampling klasik, bukan AI — gambar jadi lebih besar dan tajam, tetapi detail asli yang tidak pernah terekam tidak bisa dibuat-buat.",
+priv:"Diproses lokal — gambar Anda tidak pernah meninggalkan perangkat ini.",aiLoad:"Memuat model AI…",aiRun:"AI sedang memperbesar…",aiFail:"Model AI tidak dapat dimuat (perlu internet saat pertama kali), jadi Lanczos dipakai.",
 loaded:"{w} × {h} px · {kb}",info:"{w} × {h} px · {mp} MP",infoCm:" · {cw} × {ch} cm @ {d} DPI",
 tooBig:"Memori perangkat tidak cukup untuk gambar sebesar ini. Coba skala lebih kecil.",note:"Output sangat besar: akan di-stream dan disimpan sebagai PNG, dengan pratinjau di sini.",stream:"Streaming PNG…",preview:"pratinjau",hugeFmt:"Output sangat besar selalu disimpan sebagai PNG.",
 resample:"Memproses ulang…",sharp:"Mempertajam…",done:"Selesai dalam {s} dtk",err:"Gambar tidak dapat dibuka.",cancelled:"Dibatalkan.",fail:"Gagal memproses: {m}",
@@ -286,6 +288,9 @@ const toPx=v=>S.unit==="cm"?v/2.54*S.dpi:v;
 $("#wIn").onchange=e=>{const v=parseFloat(e.target.value);if(v>0&&S.hasImg)setScale(toPx(v)/S.w,"custom");else updateUI()};
 $("#hIn").onchange=e=>{const v=parseFloat(e.target.value);if(v>0&&S.hasImg)setScale(toPx(v)/S.h,"custom");else updateUI()};
 ["method","amount","radius","quality","fmt"].forEach(id=>$("#"+id).addEventListener("input",updateUI));
+$("#method").addEventListener("change",()=>{      /* AI output is already sharp; classic methods like a little sharpening */
+  $("#amount").value=$("#method").value.startsWith("ai_")?0:60;updateUI();
+});
 
 /* ---------------- loading images ---------------- */
 async function loadFile(f){
@@ -522,24 +527,27 @@ function workerMain(){
 /* ---------------- run ---------------- */
 function setProgress(p,l){
   $("#bar").style.display="block";$("#bar i").style.width=(p*100).toFixed(1)+"%";
-  $("#status").textContent=l==="s"?t("sharp"):l==="h"?t("stream")+" "+Math.round(p*100)+"%":t("resample");
+  $("#status").textContent=l==="s"?t("sharp"):l==="ai"?t("aiRun")+" "+Math.round(p*100)+"%":l==="ai0"?t("aiLoad"):l==="h"?t("stream")+" "+Math.round(p*100)+"%":t("resample");
 }
 function endBusy(){S.busy=false;if(S.worker){S.worker.terminate();S.worker=null}
   setTimeout(()=>{if(!S.busy)$("#bar").style.display="none"},500);updateUI()}
-function startRun(forceHuge){
+function startRun(forceHuge,src){
   const [dW,dH]=outDims(),huge=forceHuge||isBig(dW,dH);
+  const sw=src?src.w:S.w,sh=src?src.h:S.h;
   /* rough memory estimate for the streaming path; refuse instead of crashing the tab */
-  if(huge&&220*dW+56*dH+8*S.w*S.h>3e9){$("#status").textContent=t("tooBig");return}
-  let d;
-  try{d=ctxO.getImageData(0,0,S.w,S.h).data}catch(e){$("#status").textContent=t("fail",{m:e.message});return}
-  let hasAlpha=false;for(let i=3;i<d.length;i+=4)if(d[i]<255){hasAlpha=true;break}
+  if(huge&&220*dW+56*dH+8*sw*sh>3e9){S.busy=false;updateUI();$("#status").textContent=t("tooBig");return}
+  let d,hasAlpha=false;
+  if(src){d=src.data;hasAlpha=src.hasAlpha}
+  else{
+    try{d=ctxO.getImageData(0,0,S.w,S.h).data}catch(e){$("#status").textContent=t("fail",{m:e.message});return}
+    for(let i=3;i<d.length;i+=4)if(d[i]<255){hasAlpha=true;break}
+  }
   S.busy=true;updateUI();setProgress(0,huge?"h":"r");
-  const t0=performance.now();
   const url=URL.createObjectURL(new Blob(["("+workerMain.toString()+")()"],{type:"text/javascript"}));
   const wk=S.worker=new Worker(url);URL.revokeObjectURL(url);
   const fail=msg=>{
     endBusy();
-    if(!huge){startRun(true);return}   /* the canvas path failed: retry by streaming */
+    if(!huge&&!src){startRun(true);return}   /* the canvas path failed: retry by streaming */
     $("#status").textContent=/typed array|allocation|memory|invalid/i.test(msg)?t("tooBig"):t("fail",{m:msg});
   };
   wk.onmessage=e=>{
@@ -556,15 +564,113 @@ function startRun(forceHuge){
       }catch(err){cvR.width=cvR.height=0;S.res=null;fail(err.message);return}
       $("#bar i").style.width="100%";
       endBusy();layoutStage();fitView();
-      $("#status").textContent=t("done",{s:((performance.now()-t0)/1000).toFixed(1)});
+      $("#status").textContent=t("done",{s:((performance.now()-S.t0)/1000).toFixed(1)})+(S.aiNote?" · "+S.aiNote:"");
     }
   };
   wk.onerror=e=>fail(e.message||"worker");
-  wk.postMessage({huge,buf:d.buffer,W:S.w,H:S.h,dW,dH,m:$("#method").value,
+  const mth=$("#method").value;
+  wk.postMessage({huge,buf:d.buffer,W:sw,H:sh,dW,dH,m:(src||mth.startsWith("ai_"))?"lanczos":mth,
     amount:+$("#amount").value/100,radius:+$("#radius").value,thr:0,hasAlpha},[d.buffer]);
 }
-$("#go").onclick=()=>{if(S.hasImg&&!S.busy)startRun(false)};
-$("#cancel").onclick=()=>{endBusy();$("#status").textContent=t("cancelled")};
+
+/* ---------------- AI upscaling (Real-ESRGAN compact models via onnxruntime-web) ---------------- */
+const ORT_BASE=window.ORT_BASE||"https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/";
+const AI_MODELS={general:"models/general.onnx",anime:"models/anime.onnx"};
+S.token=0;S.sess={};S.mbuf={};
+let ortP=null;
+function loadOrt(){
+  if(window.ort)return Promise.resolve(window.ort);
+  if(ortP)return ortP;
+  ortP=new Promise((ok,no)=>{
+    const sc=document.createElement("script");sc.src=ORT_BASE+"ort.webgpu.min.js";
+    sc.onload=()=>{try{ort.env.wasm.wasmPaths=ORT_BASE;ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1}catch(e){}ok(window.ort)};
+    sc.onerror=()=>{ortP=null;no(new Error("onnxruntime-web could not be loaded"))};
+    document.head.appendChild(sc);
+  });
+  return ortP;
+}
+async function getSession(key,forceWasm){
+  const k=key+(forceWasm?"-w":"");
+  if(S.sess[k])return S.sess[k];
+  if(!S.mbuf[key]){const r=await fetch(AI_MODELS[key]);if(!r.ok)throw new Error("model "+r.status);S.mbuf[key]=await r.arrayBuffer()}
+  const eps=(!forceWasm&&navigator.gpu)?["webgpu","wasm"]:["wasm"];
+  let sess;
+  try{sess=await ort.InferenceSession.create(S.mbuf[key],{executionProviders:eps,graphOptimizationLevel:"all"})}
+  catch(e){if(eps.length>1){sess=await ort.InferenceSession.create(S.mbuf[key],{executionProviders:["wasm"]});S.sess[key+"-w"]=sess}else throw e}
+  return S.sess[k]=sess;
+}
+async function aiPass(key,rgba,w,h,token,prog){
+  const F=4,C=128,P=12,ow=w*F,out=new Uint8ClampedArray(ow*h*F*4);
+  const nx=Math.ceil(w/C),ny=Math.ceil(h/C),total=nx*ny;let n=0,sess=await getSession(key),wasmOnly=false;
+  for(let ty=0;ty<ny;ty++)for(let tx=0;tx<nx;tx++){
+    if(token!==S.token)return null;
+    const x0=tx*C,y0=ty*C,x1=Math.min(w,x0+C),y1=Math.min(h,y0+C);
+    const ix0=Math.max(0,x0-P),iy0=Math.max(0,y0-P),ix1=Math.min(w,x1+P),iy1=Math.min(h,y1+P);
+    const tw=ix1-ix0,th=iy1-iy0,plane=tw*th,inp=new Float32Array(3*plane);
+    for(let y=0;y<th;y++)for(let x=0;x<tw;x++){
+      const p=((iy0+y)*w+ix0+x)*4,i=y*tw+x;inp[i]=rgba[p]/255;inp[plane+i]=rgba[p+1]/255;inp[2*plane+i]=rgba[p+2]/255;
+    }
+    let res;
+    try{res=await sess.run({input:new ort.Tensor("float32",inp,[1,3,th,tw])})}
+    catch(e){
+      if(wasmOnly)throw e;   /* GPU run failed: switch to the CPU engine and retry this tile */
+      wasmOnly=true;sess=await getSession(key,true);
+      res=await sess.run({input:new ort.Tensor("float32",inp,[1,3,th,tw])});
+    }
+    const o=res.output.data,oW=tw*F,oPlane=oW*th*F,cx0=(x0-ix0)*F,cy0=(y0-iy0)*F,cw=(x1-x0)*F,ch=(y1-y0)*F;
+    for(let y=0;y<ch;y++){
+      let si=(cy0+y)*oW+cx0,di=((y0*F+y)*ow+x0*F)*4;
+      for(let x=0;x<cw;x++,si++,di+=4){out[di]=o[si]*255;out[di+1]=o[oPlane+si]*255;out[di+2]=o[2*oPlane+si]*255;out[di+3]=255}
+    }
+    if(res.output.dispose)res.output.dispose();
+    prog(++n/total);
+    await new Promise(r=>setTimeout(r,0));
+  }
+  return out;
+}
+function applyAlphaUp(out,ow,oh,rgba,w,h){
+  const fx=w/ow,fy=h/oh;
+  for(let y=0;y<oh;y++){
+    const sy=Math.min(h-1,Math.max(0,(y+.5)*fy-.5)),y0=Math.floor(sy),y1=Math.min(h-1,y0+1),wy=sy-y0;
+    for(let x=0;x<ow;x++){
+      const sx=Math.min(w-1,Math.max(0,(x+.5)*fx-.5)),x0=Math.floor(sx),x1=Math.min(w-1,x0+1),wx=sx-x0;
+      const a=rgba[(y0*w+x0)*4+3]*(1-wx)+rgba[(y0*w+x1)*4+3]*wx,b=rgba[(y1*w+x0)*4+3]*(1-wx)+rgba[(y1*w+x1)*4+3]*wx;
+      out[(y*ow+x)*4+3]=a*(1-wy)+b*wy;
+    }
+  }
+}
+async function aiRun(key){
+  const token=++S.token;S.aiNote="";
+  S.busy=true;updateUI();setProgress(0,"ai0");
+  const [dW,dH]=outDims(),passes=S.scale>8?2:1;
+  if(Math.pow(16,passes)*S.w*S.h*4>1.6e9){S.busy=false;updateUI();$("#status").textContent=t("tooBig");return}
+  try{
+    await loadOrt();
+    const id=ctxO.getImageData(0,0,S.w,S.h),src=id.data;
+    let hasAlpha=false;for(let i=3;i<src.length;i+=4)if(src[i]<255){hasAlpha=true;break}
+    let cur=src,cw=S.w,ch=S.h;
+    for(let p=0;p<passes;p++){
+      const base=p/passes,span=1/passes;
+      cur=await aiPass(key,cur,cw,ch,token,v=>setProgress(base+v*span,"ai"));
+      if(cur===null)return;                       /* cancelled */
+      cw*=4;ch*=4;
+    }
+    if(hasAlpha)applyAlphaUp(cur,cw,ch,src,S.w,S.h);
+    if(token!==S.token)return;
+    startRun(false,{data:cur,w:cw,h:ch,hasAlpha});
+  }catch(err){
+    if(token!==S.token)return;
+    console.warn("AI upscaling failed:",err);
+    S.aiNote=t("aiFail");S.busy=false;startRun(false);   /* fall back to the classic engine */
+  }
+}
+$("#go").onclick=()=>{
+  if(!S.hasImg||S.busy)return;
+  S.t0=performance.now();S.aiNote="";
+  const m=$("#method").value;
+  if(m.startsWith("ai_"))aiRun(m.slice(3));else startRun(false);
+};
+$("#cancel").onclick=()=>{S.token++;endBusy();$("#status").textContent=t("cancelled")};
 
 /* ---------------- download ---------------- */
 $("#dl").onclick=()=>{
